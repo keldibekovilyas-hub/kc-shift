@@ -51,7 +51,7 @@ CITY = {1: "Алматы", 3: "Астана", 100: "Шымкент", 114: "Та�
 ALLR = "UF_CRM_1788262753"; BRANCH_F = "UF_CRM_AMO_705439"; VZ_F = "UF_CRM_AMO_705563"
 DOC_F = {1: "UF_CRM_AMO_705443", 3: "UF_CRM_1662525036130", 100: "UF_CRM_1681701056580", 114: "UF_CRM_1695018910988"}
 SEL = ["ID", "TITLE", "DATE_CREATE", "MOVED_TIME", "CATEGORY_ID", "STAGE_ID", "CONTACT_ID", "ASSIGNED_BY_ID", "OPPORTUNITY", "COMMENTS",
-       "UTM_SOURCE", "UTM_MEDIUM", "UTM_CAMPAIGN", "UTM_CONTENT", "UTM_TERM", BRANCH_F, VZ_F, ALLR] + list(DOC_F.values())
+       "SOURCE_DESCRIPTION", "UTM_SOURCE", "UTM_MEDIUM", "UTM_CAMPAIGN", "UTM_CONTENT", "UTM_TERM", BRANCH_F, VZ_F, ALLR] + list(DOC_F.values())
 URL = "https://expertneuro.bitrix24.ru/crm/deal/details/%s/"
 NAMES = json.load(io.open(os.path.join(HERE, "bx_users.json"), encoding="utf-8"))
 ADMIN = {uid for uid, n in NAMES.items() if "администратор" in n.lower()} | {"1", "0", ""}
@@ -232,7 +232,7 @@ people = []; unassigned = []
 for cid, cards in byc.items():
     cards.sort(key=lambda c: c["DATE_CREATE"])
     rep = ([c for c in cards if int(c["CATEGORY_ID"]) != DOJIM] or cards)[0]
-    x = {k: rep.get(k.upper()) for k in ("title", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term")}
+    x = {k: rep.get(k.upper()) for k in ("title", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "source_description")}
     if A.contractor(x) not in A.CONTRS: continue                                   # только реклама
     created = alma(rep["DATE_CREATE"])
     cur = str(rep.get("ASSIGNED_BY_ID") or "")

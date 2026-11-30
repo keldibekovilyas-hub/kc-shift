@@ -24,7 +24,7 @@ BR = {"алмата": "Алматы", "алматы": "Алматы", "аста�
 
 
 def dom(t):
-    m = re.search(r"https?://([^/\s#]+)", t or "")
+    m = re.search(r"https?://([^/\s#?]+)", t or "")
     return m.group(1).lower() if m else ""
 
 
@@ -32,13 +32,28 @@ def hu(x):
     return any(x.get(k) for k in ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"))
 
 
+# Код подрядчика в utm_medium (стандарт UTM с 22.10.2026, «<код>_<ID кабинета>») — как в Сверке/attribution.py.
+# До 30.11.2026 этой копии его не хватало: Google-заявки Алишера с посадки expertneuro1.kz уходили в i-con (16–30.11: 70 карточек).
+MEDIUM_CODES = {"i-con": "i-con", "icon": "i-con", "sp": "SP", "alisher": "Алишер", "ct": "Chill Traffic",
+                "erzhan": "Ержан", "mukhtarbek": "Мухтарбек"}
+_MEDIUM_RE = re.compile(r"^([a-z][a-z\-]*)_(\d{8,})$", re.I)
+
+
+def medium_code(med):
+    m = _MEDIUM_RE.match((med or "").strip())
+    return MEDIUM_CODES.get(m.group(1).lower(), "") if m else ""
+
+
 def contractor(x):
-    tl = (x.get("title") or "").lower(); dmn = dom(x.get("title"))
+    mc = medium_code(x.get("utm_medium"))
+    if mc in CONTRS: return mc
+    # 30.11.2026 (задача #313): название сделки нейтральное, сайт формы — из SOURCE_DESCRIPTION
+    sd = (x.get("source_description") or x.get("SOURCE_DESCRIPTION") or "").lower()
+    tl = (x.get("title") or "").lower(); dmn = dom(sd) or dom(x.get("title"))
     # expertneuro.asia — домен Алишера (посадка /astana с 08.10.2026), но страница /threads-lead на нём —
     # форма тредс-менеджеров (с 12.10.2026): SOURCE_ID=WEB и адрес в заголовке, а это НЕ реклама.
-    sd = (x.get("source_description") or "").lower()
     if "threads" in tl or "тредс" in tl or "threads-lead" in sd: return NOAD
-    if "chill" in tl or "expert-neuro.kz" in tl or (x.get("utm_medium") or "").upper() == "CT" or "ct_ala" in (x.get("utm_campaign") or "").lower(): return "Chill Traffic"
+    if "chill" in tl or "expert-neuro.kz" in tl or dmn == "expert-neuro.kz" or (x.get("utm_medium") or "").upper() == "CT" or "ct_ala" in (x.get("utm_campaign") or "").lower(): return "Chill Traffic"
     if "мухтарбек" in tl or "mukhtar" in (x.get("utm_campaign") or "").lower(): return "Мухтарбек"
     if (x.get("utm_medium") or "").lower() == "alisher" or "alisher" in (x.get("utm_campaign") or "").lower() or dmn == "expertneuro.asia": return "Алишер"
     # брендовый Google i-con (g_icon, expertneuro1.kz) до 03.09.2026 считался «не рекламой» (NOAD).
